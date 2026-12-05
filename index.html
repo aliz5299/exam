@@ -121,6 +121,13 @@ a.chCard.off .chCode{background:var(--muted)}
 </nav>
 
 <section id="grade" class="on">
+  <div class="card" id="unlockCard" hidden>
+    <h2>قائمة الطلاب</h2>
+    <div class="note">اكتب رمز القوائم مرة واحدة على هذا الجهاز، فتُحمَّل أسماء الطلاب لكل المقررات تلقائيًا.</div>
+    <div class="row"><input id="unlockCode" type="password" inputmode="numeric" autocomplete="off" dir="ltr" style="flex:1;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit" placeholder="الرمز">
+      <button class="btn primary" id="unlockBtn" type="button">فتح القائمة</button></div>
+    <div id="unlockMsg" class="msg" hidden></div>
+  </div>
   <div class="card">
     <div class="row">
       <span class="pill" id="keyPill"></span>
@@ -1879,7 +1886,7 @@ function renderResult(){ if(!cur) return; var f=cur.form, kn=keyFilled(f), hasKe
   if(flagged.length) $('reviewMsg').textContent='تحتاج '+flagged.length+' فقرة إلى مراجعتك: فارغة أو مظللة أكثر من مرة أو تظليلها خفيف. اختر الإجابة المعتمدة أو اتركها بلا إجابة.';
   function fill(box,list){box.textContent=''; list.forEach(function(q){box.appendChild(qRow(q,cur.answers[q],function(v){cur.answers[q]=v; renderResult();},{flag:!!cur.flags[q],key:hasKey?k[q]:null},LAYS[f]));});}
   fill($('flagQs'),flagged); var all=[]; for(var q=1;q<=N;q++) all.push(q); fill($('allQs'),all);
-  var sel=$('secSel'); sel.textContent=''; var o0=el('option','','اختر'); o0.value=''; sel.appendChild(o0); if(CFG.only) cur.section=CFG.only[0]; VIS.forEach(function(s){var o=el('option','',s); o.value=s; sel.appendChild(o);}); sel.value=cur.section||'';
+  var sel=$('secSel'); sel.textContent=''; var o0=el('option','','اختر'); o0.value=''; sel.appendChild(o0); if(CFG.only) cur.section=CFG.only[0]; else if(CFG.sections.length===1&&!cur.section) cur.section=CFG.sections[0]; VIS.forEach(function(s){var o=el('option','',s); o.value=s; sel.appendChild(o);}); sel.value=cur.section||'';
   $('saveBtn').disabled=cur.demo; msg($('saveMsg'),cur.demo?'warn':'',cur.demo?'هذه صورة مثال للتجربة ولا تُحفظ في الكشف.':'');
   drawId(); drawSheet(hasKey?k:null);}
 function flatCanvas(){var fl=cur.flat,c=document.createElement('canvas'); c.width=fl.w; c.height=fl.h; var x=c.getContext('2d'),d=x.createImageData(fl.w,fl.h);
@@ -1927,6 +1934,16 @@ $('syncAll').addEventListener('click',function(){ if(!st.results.length) return;
   syncRecs(st.results).then(function(o){renderResults(); msg($('syncMsg'),(o.missing||[]).length?'warn':'good','رُصدت '+o.written+' درجة في الجدول.'+((o.missing||[]).length?' أرقام غير موجودة في الجدول: '+o.missing.join('، '):''));}).catch(function(e){msg($('syncMsg'),'bad',syncErr(e));});});
 /* roster */
 function roster(){return st.roster||(st.roster={});}
+var RENC={"salt": "kCA9vVPK3vQYRX17KP4H1A==", "it": 1000000, "d": {"141": {"iv": "LfIEMF4ArdXzKDK0", "c": "FYQqVL764b1X1RQ6xeaM2MKkbtcfrg2v5jRsag5zun+qKXG6KsV7aedbAeQKgUqCtKxZ9kfgBydLY5sUEp6Aq+mi2Tci14TSEpYFSPLUlzx374tVioWK4RbyYfahuPi9uF5fm/qbVszSAf+nE9162MCFmlDUbAdxVGY8aNPJJOi+CwohAmvq4Ys5eW1/3V0U4FQfnczfaj9sSu+F7s9+0nqEQFezmJ5Yr8lWPVVLJAbSuNtlw6BTvC0DD7803ca6XyJMgQXL9RoKdCxwaMpumvYrwSRUR+DB+yx095Y7zzEqGTJgtiAsuZVEf+YYyaV8YMnakp+t3AM/cQqWrIrASXDg9NV+tan1aW0qrO+IeHY42t+52XCva0Oh0cougKJauHku+kwlMXObJFYaqJRP6reAGNT7nkusI/pVA5KOocm3Xe1j/op8Hrr+QeHXEDOFUeshnYR/m9n+0mgpJ/71xil7Ty0mMs3Fh7R3gtrsyC0PTWkQqNiesaYrMTNaj14QbmsOrSZFU75+7AEoqllpuEXp7veC1TvOaGaMsUnBiHS0doTuemvy4RzqeBRbA264BVEnqfK78yblg69K7vnqhdrRIfCcCywEO/ZBMjPeov/9uDF7nkSY30PRin7CKwP0h3gttuyX/Kk8IyHS/CTEn3j7WGjLN2lLCiio2ZGFV28o2GWmJfjwt72NUSsXoa4Xy2LqMXN6W7dDLfVv4BUlugP/cdojUAhTKdVC3Nei7x6avOUkQAnA32XmV7sAaMnw5slyoXgsCAzS+Yzt6whzku3fIUbXR1x70t+8CaitIf9uTNRoRsM0k/IqmrsWmzwUzW4LsBPtbhCouRoFlmFvlMgjqgbpqnkjT2C+9zAWkqpxymszkW519y8SZ3c2dybGkIZMKVFfRtPVf5kOt4ZyQDzYr+tz/wk6QpoURubzC+1oAR6dRveba99w/L8XXHqN9eIEYo8q9oWj0xie5W24ORWzwQqA9gFZ9iqxaE/UFPGEwpHFtany3qvwBnBcQC1H0gqort2agkFIJaiJoHBVerMw9dsYfgvtQpLKVgWaQmj6pyLr5a0n0qzuQvPjF6HomHgrQAjwXkLtuoQD2FX3YHj93jlfmKvnV40sFdbn8N4cBXhyF9MHBUb7xWIC95KvOSjWQn7zMOU+OdhnhK/M30qBRufWBEPh3D0pdfOBCh9vQobxW5a5/Pxcd88Zcw3e1LpMDbzeOjJONznMYBaa2iCx+DfcmGtWfpUerPW1nXqJI2PsVElX4zriQ7G5mGfP+/eG2ZvY8l3nrp55bGOlsnL/UtBd6WaV/EB9RMOcPQdsfazN6QBjzONC+g+OhbgBIALLSVSjmope0juZ2IJD3T0R5CeRl3XwAhwnQux67B6KU9TrBdlZXSDLC8Fi+h8lNyjEOLMu+fvqE+jJ8xBhpwPB69ThpEV6Tw03pWyrWBNmxsMk6RZesLl2Imh4dlAzxfa/gNKCv9OiKckbJHvMUQut8IJd6VT0pyXV9EgDb80xbDMvOb/HfC3zJwFm5LWt2f2BtWPTERjgfBF/V+grBczR39coNg9ner8qItvTNrZXri4240Hxezp9/0iXk/kM/gyxxBzeaDCz2NebhpJCnY1h5hlxLB4Lwsa5L4EXS9A9e9yWgS5+lzpKB3wY3lu9AkmeIq1aEF3BvIHDA8GE+bfSK8cJbqTUk8Ayitt9TV1EeqSgy9Ox0cIc0JNbPs9RDZsBA8hohlGA91e4WwUofqKEhfePFJypOIG8REnQshUAM9tyVSRFUkFLYjaQ+qlXXBM83eyq2zFjrLClKqHb55zfI0MgQrEB3jS24luvZuJdxieh"}, "223": {"iv": "zWyXDDCrXM3c8G/m", "c": "St0kClO6p/ENcVyhfTCsUmNLcwugwBr5CJqXGSrwDrYxJOP50G9Z2tzrvUDuMFMYr30Od/M8anJ71S8AwvzBlQct8kgzikvRAMOTo9HA03wSkK1ZxWm4Ooq2idcGINTJpimUo8qIayE5h0Ewpt6f7jQ/7M0KvQU87PlwPb0zmjRncisYpdozkwUOdfvIJ4U0syAHOgBirJJX89Umpo9UoAKjN4wGFiiYffI93swmNZh7Nd1B50wUm6yUAc5EISQ4ZbuMqP+va3B37AtssO8fD4E6h5bkvEfjiA3tzTMYnF50GKeTaPERssXRR37kJqnGt5q1bDOq3lF3o1wWrGtuQMtNyQkeVhp5zoRhVGQEobM7s37EXtlkmY4IRe5zaLDbd916Ptw0vzsj7yW0S2TCUxKPWt1KHAWKNxPQS/yMM8+lLDyKMMhyLLjGoqvOtjhu6aSUDNE7NHvTnmp99xAd4Z0ZMkQpe0lObn6PVRBQp5gy2yoZRuWNlZe/Cvmhieytjwtv98sK8HYWs3+Mo8ZzE6vRyCQxvkMsKYXNjQBGfAJp0Q/Uinz7VNx7ZBFW64uqMNRgSvyPi6dlzyEdehtCXXiOA7/Ns5hFCCbuh6yq9+aBqlM+lCPtMfm0aoA+/K3WSoYlM/sdbicqTHvXZ8annxfpcXSP6TeXLR5Q6zENAaNwbCRd6RuZAXvbc5pL3xGtPtlWsH3MinTy7TxeoDcv22vN3M7lMZhhLWmbM+QCucsXbM/Sqb1fitJzyx8+ZFmeMKISuZBAKoZDsc1ojSAMcLLyIdh7xAMPRiN3bqDtISXnWfrdI17PQwVbpfo339tkUwORPUAGgxAf1L1skwZULfQ42nTTAR0DahxFml/2HhjHJVnZOKw5x4Vw2YT+agch3SS6Xdwam1f4BHr7OANsLk0bkd2Y6/m3wwObiQviXFxRk8rHU4NEM7TTQcjvQ7nUFtCIFolKdZVcVWRoZ0fxbxk/HvIfEdEsaB8gPw0CbGcxv1ZlY9vDS0l58iK5lVffkkPz2VUKc1ro092xwAWJCZlJSo7VxbDTF2/b/o8UjNQYuXF0c0KSVEEyW4K1O7Ep7Q/Cpp7Ku/PwE94FoUla/DZBTMsDD8x6otOwj5a0unYqR8fW4DRCOp69Ts95wW4qKR8h37Bz5ldQZ7v5Je4q7UqINcqNdLT3sh9zZR5CksZxQhJHlmCi9Ty+ZxTA6YGAD8dihczWBkQvit6bt79FIkT+yXByZVFA9t9uag0GlnDnf16nmyeneQGZx+Q2fsEfsq8kWCTAkUdJ6HWftcdZXl4Km60VjmWp0GrDnHG+w4j7+L+U8otSwodTQ6rgz0Qy/dM6+YaA96P6aQdvfvWraTALJlu79CA+S88ifMa+OrvlMUVMnE8auxf2/axeAT0HM2fiRmelrb/MqVCkPrr3aGJhnqzS4jw2lT0XI8DYy3fpGGkBSOrtX/I8yfDdcwOm2z9p+pDG4Ujh/nwFvZ39IdlXiXv4PwfEmdFKt9jEhN/O4ay2mgCoeyL6Q2UrDnDu5mjK+4ZefUmkTuDVkBHHhcnonvdDEBSIfqQQcP7FqV5XJDaPjkftqPTnlmEE1BRsrHhYPNAmZfj9jJT+AilpTMo8bJOMIG49AR1g+RjrEmUMkfpZCe8WQeU4C0OpJRou7nH1phT6t9Cszde+nG1qeFx1KnC0PImkU7IuqnSuxb7fkKxzDOD54p33ViwIxOc/oG2NWDfmKpHWquYyJsJvSRIhi6MvhqKiBJOVC4fTpLtc5c6eWehchlm5Z9QyZQLg6aUGd0fszy9L32oFD8Px5R8T+MlLM/NC7DJslZRR4/sFIEDmMYuzDd+Kf9DE/WpUPHyGXfvWRlGtzAk6n/rJzWJW9qGnce5tfF5vSg=="}}};
+var RCODE='omr-roster-code';
+function b64(s){var r=atob(s), a=new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a;}
+function unlockWith(code){ var d=RENC.d[EID]; if(!d||!window.crypto||!crypto.subtle) return Promise.reject(new Error('na'));
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey'])
+   .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(RENC.salt),iterations:RENC.it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);})
+   .then(function(key){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.iv)},key,b64(d.c));})
+   .then(function(buf){var r=JSON.parse(new TextDecoder().decode(buf)), old=roster(); Object.keys(r).forEach(function(i){old[i]=r[i];}); st.roster=old; save(); try{localStorage.setItem(RCODE,code);}catch(e){} return Object.keys(r).length;}); }
+function needUnlock(){return RENC.d[EID]&&Object.keys(roster()).length<Object.keys(RENC.d).length*0+1;}
+
 function nameOf(id){return roster()[id]||'';}
 function nearIds(id){return Object.keys(roster()).filter(function(k){var d=0; for(var i=0;i<9;i++) if(k[i]!==id[i]) d++; return d===1;});}
 function candBtn(box,k){var b=el('button','btn small',k+' · '+nameOf(k)); b.type='button'; b.style.margin='8px 0 0'; b.style.display='block';
@@ -1948,6 +1965,14 @@ $('rosterSave').addEventListener('click',function(){var out={}, bad=0;
   $('rosterBox').value.split(/\n/).forEach(function(line){line=line.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}); if(!line.trim()) return;
     var m=line.match(/(^|\D)(\d{9})(\D|$)/); if(!m){bad++; return;} var nm=line.replace(m[2],' ').replace(/^[\s\d.،,;|-]+/,'').replace(/[\t|,;]+/g,' ').replace(/\s+/g,' ').trim(); out[m[2]]=nm||m[2];});
   st.roster=out; save(); renderRoster(); msg($('rosterMsg'),bad?'warn':'good','حُفظت القائمة، عدد الطلاب: '+Object.keys(out).length+(bad?'. أسطر تُركت لأنها بلا رقم جامعي من 9 أرقام: '+bad+'.':'.'));});
+(function(){ if(!RENC.d[EID]) return; var saved=null; try{saved=localStorage.getItem(RCODE);}catch(e){}
+  function done(n){$('unlockCard').hidden=true; renderRoster(); if(typeof showName==='function'&&cur) showName();}
+  if(Object.keys(roster()).length) return;
+  if(saved) unlockWith(saved).then(done).catch(function(){$('unlockCard').hidden=false;}); else $('unlockCard').hidden=false;
+  function go(){var c=$('unlockCode').value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).trim(); if(!c) return; $('unlockBtn').disabled=true; msg($('unlockMsg'),'warn','جارٍ الفتح…');
+    unlockWith(c).then(function(n){msg($('unlockMsg'),'good','حُمّلت القائمة: '+n); setTimeout(done,600);}).catch(function(){msg($('unlockMsg'),'bad','الرمز غير صحيح.');}).then(function(){$('unlockBtn').disabled=false;});}
+  $('unlockBtn').addEventListener('click',go); $('unlockCode').addEventListener('keydown',function(e){if(e.key==='Enter') go();});
+})();
 $('rosterClear').addEventListener('click',function(){st.roster={}; save(); renderRoster(); msg($('rosterMsg'),'warn','مُسحت قائمة الطلاب من هذا الجهاز.');});
 
 /* results tab */
