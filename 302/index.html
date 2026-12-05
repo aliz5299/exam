@@ -107,6 +107,13 @@ details summary{cursor:pointer;font-weight:600;color:var(--accent)}
 </nav>
 
 <section id="grade" class="on">
+  <div class="card" id="unlockCard" hidden>
+    <h2>قائمة الطلاب</h2>
+    <div class="note">اكتب رمز القوائم مرة واحدة على هذا الجهاز، فتُحمَّل أسماء الطلاب لكل المقررات تلقائيًا.</div>
+    <div class="row"><input id="unlockCode" type="password" inputmode="numeric" autocomplete="off" dir="ltr" style="flex:1;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit" placeholder="الرمز">
+      <button class="btn primary" id="unlockBtn" type="button">فتح القائمة</button></div>
+    <div id="unlockMsg" class="msg" hidden></div>
+  </div>
   <div class="card">
     <div class="row">
       <span class="pill" id="keyPill"></span>
@@ -1900,6 +1907,16 @@ $('syncAll').addEventListener('click',function(){ if(!st.results.length) return;
   syncRecs(st.results).then(function(o){renderResults(); msg($('syncMsg'),(o.missing||[]).length?'warn':'good','رُصدت '+o.written+' درجة في الجدول.'+((o.missing||[]).length?' أرقام غير موجودة في الجدول: '+o.missing.join('، '):''));}).catch(function(e){msg($('syncMsg'),'bad',syncErr(e));});});
 /* roster */
 function roster(){return st.roster||(st.roster={});}
+var RENC={"salt": "kCA9vVPK3vQYRX17KP4H1A==", "it": 1000000, "d": {"302": {"iv": "JpwmSzgTyCGl1HZI", "c": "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"}}};
+var RCODE='omr-roster-code';
+function b64(s){var r=atob(s), a=new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a;}
+function unlockWith(code){ var d=RENC.d[EID]; if(!d||!window.crypto||!crypto.subtle) return Promise.reject(new Error('na'));
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey'])
+   .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(RENC.salt),iterations:RENC.it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);})
+   .then(function(key){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.iv)},key,b64(d.c));})
+   .then(function(buf){var r=JSON.parse(new TextDecoder().decode(buf)), old=roster(); Object.keys(r).forEach(function(i){old[i]=r[i];}); st.roster=old; save(); try{localStorage.setItem(RCODE,code);}catch(e){} return Object.keys(r).length;}); }
+function needUnlock(){return RENC.d[EID]&&Object.keys(roster()).length<Object.keys(RENC.d).length*0+1;}
+
 function nameOf(id){return roster()[id]||'';}
 function nearIds(id){return Object.keys(roster()).filter(function(k){var d=0; for(var i=0;i<9;i++) if(k[i]!==id[i]) d++; return d===1;});}
 function candBtn(box,k){var b=el('button','btn small',k+' · '+nameOf(k)); b.type='button'; b.style.margin='8px 0 0'; b.style.display='block';
@@ -1921,6 +1938,14 @@ $('rosterSave').addEventListener('click',function(){var out={}, bad=0;
   $('rosterBox').value.split(/\n/).forEach(function(line){line=line.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}); if(!line.trim()) return;
     var m=line.match(/(^|\D)(\d{9})(\D|$)/); if(!m){bad++; return;} var nm=line.replace(m[2],' ').replace(/^[\s\d.،,;|-]+/,'').replace(/[\t|,;]+/g,' ').replace(/\s+/g,' ').trim(); out[m[2]]=nm||m[2];});
   st.roster=out; save(); renderRoster(); msg($('rosterMsg'),bad?'warn':'good','حُفظت القائمة، عدد الطلاب: '+Object.keys(out).length+(bad?'. أسطر تُركت لأنها بلا رقم جامعي من 9 أرقام: '+bad+'.':'.'));});
+(function(){ if(!RENC.d[EID]) return; var saved=null; try{saved=localStorage.getItem(RCODE);}catch(e){}
+  function done(n){$('unlockCard').hidden=true; renderRoster(); if(typeof showName==='function'&&cur) showName();}
+  if(Object.keys(roster()).length) return;
+  if(saved) unlockWith(saved).then(done).catch(function(){$('unlockCard').hidden=false;}); else $('unlockCard').hidden=false;
+  function go(){var c=$('unlockCode').value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).trim(); if(!c) return; $('unlockBtn').disabled=true; msg($('unlockMsg'),'warn','جارٍ الفتح…');
+    unlockWith(c).then(function(n){msg($('unlockMsg'),'good','حُمّلت القائمة: '+n); setTimeout(done,600);}).catch(function(){msg($('unlockMsg'),'bad','الرمز غير صحيح.');}).then(function(){$('unlockBtn').disabled=false;});}
+  $('unlockBtn').addEventListener('click',go); $('unlockCode').addEventListener('keydown',function(e){if(e.key==='Enter') go();});
+})();
 $('rosterClear').addEventListener('click',function(){st.roster={}; save(); renderRoster(); msg($('rosterMsg'),'warn','مُسحت قائمة الطلاب من هذا الجهاز.');});
 
 /* results tab */
