@@ -1852,7 +1852,7 @@ function renderResult(){ if(!cur) return; var f=cur.form, kn=keyFilled(f), hasKe
   if(flagged.length) $('reviewMsg').textContent='تحتاج '+flagged.length+' فقرة إلى مراجعتك: فارغة أو مظللة أكثر من مرة أو تظليلها خفيف. اختر الإجابة المعتمدة أو اتركها بلا إجابة.';
   function fill(box,list){box.textContent=''; list.forEach(function(q){box.appendChild(qRow(q,cur.answers[q],function(v){cur.answers[q]=v; renderResult();},{flag:!!cur.flags[q],key:hasKey?k[q]:null},LAYS[f]));});}
   fill($('flagQs'),flagged); var all=[]; for(var q=1;q<=N;q++) all.push(q); fill($('allQs'),all);
-  var sel=$('secSel'); sel.textContent=''; var o0=el('option','','اختر'); o0.value=''; sel.appendChild(o0); if(CFG.only) cur.section=CFG.only[0]; VIS.forEach(function(s){var o=el('option','',s); o.value=s; sel.appendChild(o);}); sel.value=cur.section||'';
+  var sel=$('secSel'); sel.textContent=''; var o0=el('option','','اختر'); o0.value=''; sel.appendChild(o0); if(CFG.only) cur.section=CFG.only[0]; else if(CFG.sections.length===1&&!cur.section) cur.section=CFG.sections[0]; VIS.forEach(function(s){var o=el('option','',s); o.value=s; sel.appendChild(o);}); sel.value=cur.section||'';
   $('saveBtn').disabled=cur.demo; msg($('saveMsg'),cur.demo?'warn':'',cur.demo?'هذه صورة مثال للتجربة ولا تُحفظ في الكشف.':'');
   drawId(); drawSheet(hasKey?k:null);}
 function flatCanvas(){var fl=cur.flat,c=document.createElement('canvas'); c.width=fl.w; c.height=fl.h; var x=c.getContext('2d'),d=x.createImageData(fl.w,fl.h);
