@@ -157,6 +157,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--accent)}
     <div class="row">
       <label class="f" id="idWrap" for="idInput">الرقم الجامعي (9 أرقام)
         <input id="idInput" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="·········">
+        <select id="nameSel" style="margin-top:8px;width:100%" hidden></select>
       </label>
       <label class="f" id="secWrap" for="secSel" style="flex:0 1 130px">الشعبة
         <select id="secSel"></select>
@@ -1684,14 +1685,38 @@ AR.Detector.prototype.rotate2 = function (src, rotation) {
     for (j = 0; j < 10; j++) if (z[j] > mx) mx = z[j]; for (j = 0; j < 10; j++) { z[j] = Math.exp(z[j] - mx); s += z[j]; } return z.map(function (v) { return v / s; });
   }
   function readBox(g, w, h) { var m = boxMask(g, w, h); if (!m) return null; var f = feat16(m, w, h); return f ? probs(f) : null; }
+  function lines(fr, lo, hi) { // runs of high ink fraction -> [start,end]
+    var out = [], i = lo, n = Math.min(hi, fr.length); while (i < n) { if (fr[i] > 0.45) { var a = i; while (i < n && fr[i] > 0.45) i++; out.push([a, i - 1]); } else i++; } return out; }
+  function pair(ls, size, exp, S) { // left/right (or top/bottom) border lines of one box
+    var best = null, bs = -1e9; for (var a = 0; a < ls.length; a++) for (var b = a + 1; b < ls.length; b++) {
+      var d = (ls[b][0] + ls[b][1]) / 2 - (ls[a][0] + ls[a][1]) / 2; if (Math.abs(d - size * S) > 2.6 * S) continue;
+      var sc = -Math.abs(d - size * S) - Math.abs((ls[a][0] + ls[a][1]) / 2 - exp) * 0.5; if (sc > bs) { bs = sc; best = [ls[a][1], ls[b][0]]; } }
+    return best; }
+  function crop(flat, b, S) { // find the printed frame of the box near its expected place, return its interior
+    var P = 3, X0 = Math.max(0, Math.round((b[0] - P) * S)), Y0 = Math.max(0, Math.round((b[1] - P) * S)), w = Math.round((b[2] + 2 * P) * S), h = Math.round((b[3] + 2 * P) * S), x, y;
+    w = Math.min(w, flat.w - X0); h = Math.min(h, flat.h - Y0); var g = new Uint8Array(w * h), hist = new Uint32Array(256);
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) { var v = flat.data[(y + Y0) * flat.w + x + X0]; g[y * w + x] = v; hist[v]++; }
+    var acc = 0, bg = 255; for (; bg > 0; bg--) { acc += hist[bg]; if (acc >= w * h * 0.3) break; } var thr = bg * 0.6;
+    var ya = Math.round((P + b[3] * 0.25) * S), yb = Math.round((P + b[3] * 0.75) * S), cf = new Float32Array(w);
+    for (x = 0; x < w; x++) { var c = 0; for (y = ya; y < yb; y++) if (g[y * w + x] < thr) c++; cf[x] = c / (yb - ya); }
+    var hx = pair(lines(cf, 0, w), b[2], P * S, S); if (!hx) return null;
+    var rf = new Float32Array(h), xa = hx[0] + Math.round(S), xb = hx[1] - Math.round(S);
+    for (y = 0; y < h; y++) { var c2 = 0; for (x = xa; x < xb; x++) if (g[y * w + x] < thr) c2++; rf[y] = c2 / Math.max(1, xb - xa); }
+    var hy = pair(lines(rf, 0, h), b[3], P * S, S); if (!hy) return null;
+    var m = Math.round(1.3 * S), cx0 = hx[0] + 1 + m, cx1 = hx[1] - m, cy0 = hy[0] + 1 + m, cy1 = hy[1] - m, cw = cx1 - cx0, ch = cy1 - cy0;
+    if (cw < b[2] * S * 0.5 || ch < b[3] * S * 0.5) return null; var o = new Uint8Array(cw * ch);
+    for (y = 0; y < ch; y++) for (x = 0; x < cw; x++) o[y * cw + x] = g[(y + cy0) * w + x + cx0]; return { g: o, w: cw, h: ch };
+  }
   function readFlat(flat, boxes, S) { // rectified sheet + id boxes (pt)
-    return boxes.map(function (b) { var x0 = Math.round((b[0] + 2.2) * S), y0 = Math.round((b[1] + 2.2) * S), w = Math.round((b[2] - 4.4) * S), h = Math.round((b[3] - 4.4) * S), g = new Uint8Array(w * h);
+    return boxes.map(function (b) { var c = null; try { c = crop(flat, b, S); } catch (e) { c = null; } if (c) return readBox(c.g, c.w, c.h);
+      var x0 = Math.round((b[0] + 2.2) * S), y0 = Math.round((b[1] + 2.2) * S), w = Math.round((b[2] - 4.4) * S), h = Math.round((b[3] - 4.4) * S), g = new Uint8Array(w * h);
       for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) g[y * w + x] = flat.data[(y + y0) * flat.w + x + x0]; return readBox(g, w, h); });
   }
   function match(P, ids) { // P: per-box probabilities (or null); ids: roster
     var FLOOR = 0.03, sc = ids.map(function (id) { var s = 0; for (var i = 0; i < 9; i++) s += Math.log(Math.max(FLOOR, P[i] ? P[i][+id[i]] : 0.1)); return { id: id, s: s }; }).sort(function (a, b) { return b.s - a.s; });
     var read = 0, guess = '', sure = true; P.forEach(function (p) { if (!p) { sure = false; guess += '?'; return; } read++; var k = p.indexOf(Math.max.apply(null, p)); guess += k; if (p[k] < 0.9) sure = false; });
-    var best = sc[0], second = sc[1], ok = !!best && read >= 7 && best.s > 9 * Math.log(0.25) && (!second || best.s - second.s > 2.3);
+    var best = sc[0], second = sc[1], agree = best ? P.filter(function (p, i) { return p && p.indexOf(Math.max.apply(null, p)) === +best.id[i]; }).length : 0,
+      ok = !!best && read >= 8 && agree >= 7 && best.s > 9 * Math.log(0.3) && (!second || best.s - second.s > 4);
     return { best: ok ? best.id : null, top: sc.slice(0, 3).map(function (x) { return x.id; }), guess: guess, sure: sure && read === 9, read: read };
   }
   root.OMRID = { readBox: readBox, readFlat: readFlat, match: match };
@@ -1869,7 +1894,7 @@ function drawSheet(k){var S=OMR.S,c=$('sheetCanvas'),src=cur._fc||(cur._fc=flatC
   for(var q=1;q<=N;q++) LAYS[cur.form].questions[q].opts.forEach(function(o){var a=cur.answers[q],col=null,dash=false;
     if(a===o.o) col=cur.flags[q]&&!k?'#d08a00':(k?(k[q]===o.o?'#1d8a4e':'#c23b32'):'#0d7377'); else if(k&&k[q]===o.o&&a!==k[q]){col='#1d8a4e'; dash=true;}
     if(!col) return; x.strokeStyle=col; x.setLineDash(dash?[8,6]:[]); x.beginPath(); x.arc(o.c[0]*S,o.c[1]*S,OMR.L.R*S+5,0,6.3); x.stroke();});}
-$('idInput').addEventListener('input',function(){this.value=this.value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace(/\D/g,'').slice(0,9); if(cur){cur.id=this.value; cur.auto=false;} showName();});
+$('idInput').addEventListener('input',function(){this.value=this.value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d);}).replace(/\D/g,'').slice(0,9); if(cur){cur.id=this.value; cur.auto=false;} showName();});
 $('secSel').addEventListener('change',function(){if(cur) cur.section=this.value||null;});
 $('discardBtn').addEventListener('click',function(){cur=null; $('result').hidden=true; window.scrollTo({top:0,behavior:'smooth'});});
 $('saveBtn').addEventListener('click',function(){ if(!cur||cur.demo) return; var id=$('idInput').value;
@@ -1886,7 +1911,8 @@ $('saveBtn').addEventListener('click',function(){ if(!cur||cur.demo) return; var
 /* automatic ID reading */
 function autoId(){ if(!cur||!cur.flat) return; var P; try{P=OMRID.readFlat(cur.flat,LAYS[0].idBoxes,OMR.S);}catch(e){return;}
   var ids=Object.keys(roster()), m=OMRID.match(P,ids.length?ids:[]); cur.auto=false; cur.cands=null;
-  if(ids.length){ if(m.best){$('idInput').value=m.best; cur.id=m.best; cur.auto=true;} else if(m.read>=5) cur.cands=m.top; }
+  var saved=function(k){return st.results.some(function(r){return r.id===k;});};
+  if(ids.length){ if(m.best&&!saved(m.best)){$('idInput').value=m.best; cur.id=m.best; cur.auto=true;} else if(m.read>=5) cur.cands=m.top.filter(function(k){return !saved(k);}).concat(m.top.filter(saved)); }
   showName(); }
 /* direct sync */
 var SYNCKEY='omr-sync-link'+(CFG.uni.indexOf('نورة')>=0?'-pnu':'');
@@ -1921,16 +1947,19 @@ function nameOf(id){return roster()[id]||'';}
 function nearIds(id){return Object.keys(roster()).filter(function(k){var d=0; for(var i=0;i<9;i++) if(k[i]!==id[i]) d++; return d===1;});}
 function candBtn(box,k){var b=el('button','btn small',k+' · '+nameOf(k)); b.type='button'; b.style.margin='8px 0 0'; b.style.display='block';
     b.addEventListener('click',function(){$('idInput').value=k; if(cur){cur.id=k; cur.auto=false; cur.cands=null;} showName();}); box.appendChild(b);}
-function showName(){var id=$('idInput').value, box=$('nameMsg'), n=Object.keys(roster()).length; box.textContent=''; $('idWrap').hidden=false;
+function fillNames(id){var s=$('nameSel'), r=roster(), ks=Object.keys(r).sort(function(a,b){return (r[a]||'').localeCompare(r[b]||'','ar');}); s.hidden=!ks.length; s.textContent=''; var o=el('option','','— أو اختر الطالب بالاسم —'); o.value=''; s.appendChild(o);
+  ks.forEach(function(k){var q=el('option','',(r[k]||k)+' · '+k); q.value=k; s.appendChild(q);}); s.value=r[id]?id:'';}
+$('nameSel').addEventListener('change',function(){if(!this.value) return; $('idInput').value=this.value; if(cur){cur.id=this.value; cur.auto=false; cur.cands=null;} showName();});
+function showName(){var id=$('idInput').value, box=$('nameMsg'), n=Object.keys(roster()).length; box.textContent=''; $('idWrap').hidden=false; fillNames(id);
   if(cur&&cur.auto&&id.length===9){box.hidden=false; box.className='msg good';
     if(nameOf(id)){var b=el('b','',nameOf(id)); b.style.display='block'; b.style.fontSize='1.15rem'; box.appendChild(b);}
     $('idWrap').hidden=true; var num=el('div','',id); num.style.cssText='direction:ltr;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:.12em;font-weight:600'; box.appendChild(num);
     box.appendChild(document.createTextNode('قُرئ الرقم آليًا. إن طابق '+(nameOf(id)?'الاسم':'الرقم')+' الورقة فاضغط «حفظ في الكشف» مباشرة.'));
-    var eb=el('button','btn small','تعديل الرقم'); eb.type='button'; eb.style.cssText='display:block;margin:8px 0 0'; eb.addEventListener('click',function(){cur.auto=false; showName(); $('idInput').focus();}); box.appendChild(eb); return;}
+    var eb=el('button','btn small','تعديل الرقم'); eb.type='button'; eb.style.cssText='display:block;margin:8px 0 0'; eb.addEventListener('click',function(){cur.auto=false; cur.id=''; $('idInput').value=''; showName(); $('idInput').focus();}); box.appendChild(eb); return;}
   if(cur&&cur.cands&&!id.length){box.hidden=false; box.className='msg warn'; box.appendChild(document.createTextNode('لم أتأكد من قراءة الرقم. اختر الطالب أو اكتب الرقم:')); cur.cands.forEach(function(k){candBtn(box,k);}); return;}
   if(!n||id.length!==9){box.hidden=true; return;}
   if(nameOf(id)){box.className='msg good'; var nb=el('b','',nameOf(id)); nb.style.fontSize='1.15rem'; box.appendChild(nb); box.hidden=false; return;}
-  box.className='msg warn'; box.hidden=false; box.appendChild(document.createTextNode('هذا الرقم غير موجود في قائمة الطلاب. راجعه مع صورة الخانات.'));
+  box.className='msg warn'; box.hidden=false; box.appendChild(document.createTextNode('هذا الرقم ليس في قائمة الطلاب المحفوظة. يمكنك حفظ الورقة به مع ذلك، أو اختيار الطالب بالاسم من القائمة أعلاه.'));
   nearIds(id).slice(0,3).forEach(function(k){candBtn(box,k);});}
 function renderRoster(){var r=roster(), ids=Object.keys(r); $('rosterCount').textContent=ids.length?'عدد الطلاب: '+ids.length:'لا توجد قائمة'; $('rosterCount').className='pill '+(ids.length?'good':'warn');
   $('rosterBox').value=ids.map(function(k){return r[k]+'\t'+k;}).join('\n');}
