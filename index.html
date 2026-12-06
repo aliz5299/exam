@@ -171,6 +171,7 @@ a.chCard.off .chCode{background:var(--muted)}
     <div class="row">
       <label class="f" id="idWrap" for="idInput">الرقم الجامعي (9 أرقام)
         <input id="idInput" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="·········">
+        <select id="nameSel" style="margin-top:8px;width:100%" hidden></select>
       </label>
       <label class="f" id="secWrap" for="secSel" style="flex:0 1 130px">الشعبة
         <select id="secSel"></select>
@@ -1920,7 +1921,7 @@ function drawSheet(k){var S=OMR.S,c=$('sheetCanvas'),src=cur._fc||(cur._fc=flatC
   for(var q=1;q<=N;q++) LAYS[cur.form].questions[q].opts.forEach(function(o){var a=cur.answers[q],col=null,dash=false;
     if(a===o.o) col=cur.flags[q]&&!k?'#d08a00':(k?(k[q]===o.o?'#1d8a4e':'#c23b32'):'#0d7377'); else if(k&&k[q]===o.o&&a!==k[q]){col='#1d8a4e'; dash=true;}
     if(!col) return; x.strokeStyle=col; x.setLineDash(dash?[8,6]:[]); x.beginPath(); x.arc(o.c[0]*S,o.c[1]*S,OMR.L.R*S+5,0,6.3); x.stroke();});}
-$('idInput').addEventListener('input',function(){this.value=this.value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace(/\D/g,'').slice(0,9); if(cur){cur.id=this.value; cur.auto=false;} showName();});
+$('idInput').addEventListener('input',function(){this.value=this.value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d);}).replace(/\D/g,'').slice(0,9); if(cur){cur.id=this.value; cur.auto=false;} showName();});
 $('secSel').addEventListener('change',function(){if(cur) cur.section=this.value||null;});
 $('discardBtn').addEventListener('click',function(){cur=null; $('result').hidden=true; window.scrollTo({top:0,behavior:'smooth'});});
 $('saveBtn').addEventListener('click',function(){ if(!cur||cur.demo) return; var id=$('idInput').value;
@@ -1973,16 +1974,19 @@ function nameOf(id){return roster()[id]||'';}
 function nearIds(id){return Object.keys(roster()).filter(function(k){var d=0; for(var i=0;i<9;i++) if(k[i]!==id[i]) d++; return d===1;});}
 function candBtn(box,k){var b=el('button','btn small',k+' · '+nameOf(k)); b.type='button'; b.style.margin='8px 0 0'; b.style.display='block';
     b.addEventListener('click',function(){$('idInput').value=k; if(cur){cur.id=k; cur.auto=false; cur.cands=null;} showName();}); box.appendChild(b);}
-function showName(){var id=$('idInput').value, box=$('nameMsg'), n=Object.keys(roster()).length; box.textContent=''; $('idWrap').hidden=false;
+function fillNames(id){var s=$('nameSel'), r=roster(), ks=Object.keys(r).sort(function(a,b){return (r[a]||'').localeCompare(r[b]||'','ar');}); s.hidden=!ks.length; s.textContent=''; var o=el('option','','— أو اختر الطالب بالاسم —'); o.value=''; s.appendChild(o);
+  ks.forEach(function(k){var q=el('option','',(r[k]||k)+' · '+k); q.value=k; s.appendChild(q);}); s.value=r[id]?id:'';}
+$('nameSel').addEventListener('change',function(){if(!this.value) return; $('idInput').value=this.value; if(cur){cur.id=this.value; cur.auto=false; cur.cands=null;} showName();});
+function showName(){var id=$('idInput').value, box=$('nameMsg'), n=Object.keys(roster()).length; box.textContent=''; $('idWrap').hidden=false; fillNames(id);
   if(cur&&cur.auto&&id.length===9){box.hidden=false; box.className='msg good';
     if(nameOf(id)){var b=el('b','',nameOf(id)); b.style.display='block'; b.style.fontSize='1.15rem'; box.appendChild(b);}
     $('idWrap').hidden=true; var num=el('div','',id); num.style.cssText='direction:ltr;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:.12em;font-weight:600'; box.appendChild(num);
     box.appendChild(document.createTextNode('قُرئ الرقم آليًا. إن طابق '+(nameOf(id)?'الاسم':'الرقم')+' الورقة فاضغط «حفظ في الكشف» مباشرة.'));
-    var eb=el('button','btn small','تعديل الرقم'); eb.type='button'; eb.style.cssText='display:block;margin:8px 0 0'; eb.addEventListener('click',function(){cur.auto=false; showName(); $('idInput').focus();}); box.appendChild(eb); return;}
+    var eb=el('button','btn small','تعديل الرقم'); eb.type='button'; eb.style.cssText='display:block;margin:8px 0 0'; eb.addEventListener('click',function(){cur.auto=false; cur.id=''; $('idInput').value=''; showName(); $('idInput').focus();}); box.appendChild(eb); return;}
   if(cur&&cur.cands&&!id.length){box.hidden=false; box.className='msg warn'; box.appendChild(document.createTextNode('لم أتأكد من قراءة الرقم. اختر الطالب أو اكتب الرقم:')); cur.cands.forEach(function(k){candBtn(box,k);}); return;}
   if(!n||id.length!==9){box.hidden=true; return;}
   if(nameOf(id)){box.className='msg good'; var nb=el('b','',nameOf(id)); nb.style.fontSize='1.15rem'; box.appendChild(nb); box.hidden=false; return;}
-  box.className='msg warn'; box.hidden=false; box.appendChild(document.createTextNode('هذا الرقم غير موجود في قائمة الطلاب. راجعه مع صورة الخانات.'));
+  box.className='msg warn'; box.hidden=false; box.appendChild(document.createTextNode('هذا الرقم ليس في قائمة الطلاب المحفوظة. يمكنك حفظ الورقة به مع ذلك، أو اختيار الطالب بالاسم من القائمة أعلاه.'));
   nearIds(id).slice(0,3).forEach(function(k){candBtn(box,k);});}
 function renderRoster(){var r=roster(), ids=Object.keys(r); $('rosterCount').textContent=ids.length?'عدد الطلاب: '+ids.length:'لا توجد قائمة'; $('rosterCount').className='pill '+(ids.length?'good':'warn');
   $('rosterBox').value=ids.map(function(k){return r[k]+'\t'+k;}).join('\n');}
