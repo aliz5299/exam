@@ -107,6 +107,13 @@ details summary{cursor:pointer;font-weight:600;color:var(--accent)}
 </nav>
 
 <section id="grade" class="on">
+  <div class="card" id="keyCard" hidden>
+    <h2>مفتاح الإجابة</h2>
+    <div class="note">اليوم موعد هذا الاختبار. اكتب رمز المفتاح مرة واحدة على هذا الجهاز، فيُحمَّل مفتاح الإجابة تلقائيًا.</div>
+    <div class="row"><input id="keyCode" type="password" inputmode="numeric" autocomplete="off" dir="ltr" style="flex:1;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit" placeholder="رمز المفتاح">
+      <button class="btn primary" id="keyBtn" type="button">تحميل المفتاح</button></div>
+    <div id="keyMsg" class="msg" hidden></div>
+  </div>
   <div class="card" id="unlockCard" hidden>
     <h2>قائمة الطلاب</h2>
     <div class="note">اكتب رمز القوائم مرة واحدة على هذا الجهاز، فتُحمَّل أسماء الطلاب لكل المقررات تلقائيًا.</div>
@@ -1934,13 +1941,27 @@ $('syncAll').addEventListener('click',function(){ if(!st.results.length) return;
 /* roster */
 function roster(){return st.roster||(st.roster={});}
 var RENC={"salt": "kCA9vVPK3vQYRX17KP4H1A==", "it": 1000000, "d": {"332": {"iv": "tne0wwsEsr7BTt4f", "c": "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"}}};
+var KENC={"salt": "b8AGDudoexheOJDEmryr1g==", "it": 1000000, "d": {"332": {"iv": "I4XCA7S41kLTR2uf", "c": "GFvKOU9/AT/x+EpQqulV7QumZZna4DQZXR/tUMh9XVgyb4m/hfs8G9yUEmnRsQQyFyIOzwLsGGIlgt3pow4gnF8GD/rbMZYahzyiMe7ZYs3rPSIEr2/hDXQ3DtVsfNbOk06BSZq2jgo="}}, "kd": {"332": "2026-12-24"}};
 var RCODE='omr-roster-code';
 function b64(s){var r=atob(s), a=new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a;}
+function deriveK(code,E){E=E||RENC; return crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey'])
+   .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(E.salt),iterations:E.it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);});}
+var KCODE='omr-key-code';
+function dec(key,d){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.iv)},key,b64(d.c)).then(function(buf){return JSON.parse(new TextDecoder().decode(buf));});}
+function keyDay(){var d=KENC.kd&&KENC.kd[EID]; if(!d) return true; var t=new Date(), s=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2); return s>=d;}
+function keysEmpty(){for(var i=0;i<FORMS.length;i++) if(keyFilled(i)<N) return true; return false;}
+function applyKeys(arr){var ch=0; arr.forEach(function(s,i){if(i>=FORMS.length||keyFilled(i)>=N||s.length!==N) return; var k=keyOf(i); for(var q=1;q<=N;q++) if(!k[q]){k[q]=s[q-1]; ch++;}}); if(ch){save(); try{renderKey();}catch(e){} try{renderHead();}catch(e){}} return ch;}
 function unlockWith(code){ var d=RENC.d[EID]; if(!d||!window.crypto||!crypto.subtle) return Promise.reject(new Error('na'));
-  return crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey'])
-   .then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(RENC.salt),iterations:RENC.it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt']);})
-   .then(function(key){return crypto.subtle.decrypt({name:'AES-GCM',iv:b64(d.iv)},key,b64(d.c));})
-   .then(function(buf){var r=JSON.parse(new TextDecoder().decode(buf)), old=roster(); Object.keys(r).forEach(function(i){old[i]=r[i];}); st.roster=old; save(); try{localStorage.setItem(RCODE,code);}catch(e){} return Object.keys(r).length;}); }
+  return deriveK(code).then(function(key){ return dec(key,d).then(function(r){var old=roster(); Object.keys(r).forEach(function(i){old[i]=r[i];}); st.roster=old; save(); try{localStorage.setItem(RCODE,code);}catch(e){}
+      return Object.keys(r).length;});}); }
+function keysWith(code){var kd=KENC.d[EID]; if(!kd||!window.crypto||!crypto.subtle) return Promise.reject(new Error('na')); return deriveK(code,KENC).then(function(key){return dec(key,kd);}).then(function(a){try{localStorage.setItem(KCODE,code);}catch(e){} return applyKeys(a);});}
+(function(){ if(!KENC.d[EID]||!keyDay()||!keysEmpty()) return; var saved=null; try{saved=localStorage.getItem(KCODE);}catch(e){}
+  function show(){$('keyCard').hidden=false;}
+  if(saved) keysWith(saved).then(function(){$('keyCard').hidden=true;}).catch(show); else show();
+  function go(){var c=$('keyCode').value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).trim(); if(!c) return; $('keyBtn').disabled=true; msg($('keyMsg'),'warn','جارٍ التحميل…');
+    keysWith(c).then(function(){msg($('keyMsg'),'good','حُمّل مفتاح الإجابة.'); setTimeout(function(){$('keyCard').hidden=true;},700);}).catch(function(){msg($('keyMsg'),'bad','الرمز غير صحيح.');}).then(function(){$('keyBtn').disabled=false;});}
+  $('keyBtn').addEventListener('click',go); $('keyCode').addEventListener('keydown',function(e){if(e.key==='Enter') go();});
+})();
 function needUnlock(){return RENC.d[EID]&&Object.keys(roster()).length<Object.keys(RENC.d).length*0+1;}
 
 function nameOf(id){return roster()[id]||'';}
