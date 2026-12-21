@@ -185,7 +185,7 @@ a.chCard.off .chCode{background:var(--muted)}
       </label>
     </div>
     <div id="nameMsg" class="msg" hidden></div>
-    <div id="saveMsg" class="msg" hidden></div>
+    <label class="f" id="extraWrap" for="extraInput" hidden><span id="extraLabel"></span>         <input id="extraInput" type="number" inputmode="decimal" min="0" step="0.5" style="font-size:1.3rem" placeholder="0">       </label>     <div id="saveMsg" class="msg" hidden></div>
     <div class="row">
       <button class="btn primary" id="saveBtn" type="button" style="flex:1">حفظ في الكشف</button>
       <button class="btn" id="discardBtn" type="button">تجاهل</button>
@@ -1807,7 +1807,7 @@ var EXAMS={
  '220':{title:'220 أثر',name:'مقدمة في آثار الجزيرة العربية',uni:'جامعة الملك سعود',male:true,sections:[],mcqOpts:'ABC',bp:19,colgap:46,forms:[{name:'موحد',groups:[G(10,'ABC'),G(10,'TF')]}],store:'omr-ksu220f-v1',col:'الاختبار النهائي'},
  '342':{title:'342 أثر',name:'مهارات تطبيقية مساعدة',uni:'جامعة الملك سعود',sections:[],mcqOpts:'ABCD',bp:17,colgap:30,forms:[{name:'موحد',groups:[G(10,'ABC'),G(10,'TF')]}],store:'omr-ksu342f-v1',col:'الاختبار النهائي'},
  '455':{title:'455 أثر',name:'تطبيقات حديثة في علم الآثار',uni:'جامعة الملك سعود',sections:[],mcqOpts:'ABCD',bp:15,colgap:10,forms:[{name:'موحد',groups:[G(20,'ABC'),G(20,'TF')]}],store:'omr-ksu455f-v1',col:'الاختبار النهائي'},
- '223':{title:'223 أثر',name:'الآثار والمجتمع',uni:'جامعة الملك سعود',male:true,sections:[],mcqOpts:'ABCD',bp:17,colgap:30,forms:[{name:'موحد',groups:[G(10,'TF'),G(10,'ABC')]}],store:'omr-ksu223f-v1',col:'الاختبار النهائي'},
+ '223':{title:'223 أثر',name:'الآثار والمجتمع',uni:'جامعة الملك سعود',male:true,sections:[],mcqOpts:'ABCD',bp:17,colgap:30,forms:[{name:'موحد',groups:[G(10,'TF'),G(10,'ABC')]}],store:'omr-ksu223f-v1',col:'الاختبار النهائي',extra:{label:'درجة الأسئلة المقالية (السؤال الثالث)',max:20}},
  '141':{title:'141 أثر',name:'تاريخ وحضارة الجزيرة العربية القديم',uni:'جامعة الملك سعود',male:true,sections:[],mcqOpts:'ABCD',bp:15,colgap:9,rows:8,rp:24,forms:[{name:'موحد',groups:[G(15,'TF'),G(15,'ABC')]}],store:'omr-ksu141f-v1',col:'الاختبار النهائي'}};
 var EID=null; try{EID=new URLSearchParams(location.search).get('exam')||localStorage.getItem('omr-exam');}catch(e){}
 if(!EXAMS[EID]) EID=Object.keys(EXAMS)[0]; try{localStorage.setItem('omr-exam',EID);}catch(e){}
@@ -1838,8 +1838,8 @@ function glyph(o){return o==='T'?'✓':o==='F'?'✗':o;}
 function keyOf(f){return st.keys[f]||(st.keys[f]={});}
 function keyFilled(f){var k=st.keys[f]||{},n=0; for(var q=1;q<=N;q++) if(k[q]) n++; return n;}
 function ptsOf(q,f){return Number(st.pts[LAYS[f].questions[q].group])||0;}
-function maxScore(f){var m=0; for(var q=1;q<=N;q++) m+=ptsOf(q,f); return m;}
-function scoreOf(ans,f){var k=st.keys[f]||{},s=0; for(var q=1;q<=N;q++) if(k[q]&&ans[q]===k[q]) s+=ptsOf(q,f); return s;}
+function maxScore(f){var m=0; for(var q=1;q<=N;q++) m+=ptsOf(q,f); return m+(CFG.extra?CFG.extra.max:0);}
+function scoreOf(ans,f){var k=st.keys[f]||{},s=(CFG.extra&&ans&&ans.__x!=null)?Number(ans.__x)||0:0; for(var q=1;q<=N;q++) if(k[q]&&ans[q]===k[q]) s+=ptsOf(q,f); return s;}
 function fmt(n){return (Math.round(n*100)/100).toString();}
 function msg(node,cls,text){node.className='msg '+cls; node.textContent=text; node.hidden=!text;}
 
@@ -1911,7 +1911,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden&&stre
 ['pickFile'].forEach(function(id){$(id).addEventListener('change',function(){var f=this.files&&this.files[0]; this.value=''; if(f) process(URL.createObjectURL(f),false);});});
 $('demoBtn').addEventListener('click',function(){process(DEMO,true);});
 
-function renderResult(){ if(!cur) return; var f=cur.form, kn=keyFilled(f), hasKey=kn===N, k=st.keys[f]||{};
+function renderResult(){ if(!cur) return; if(CFG.extra){$('extraWrap').hidden=false; $('extraLabel').textContent=CFG.extra.label+' (من '+CFG.extra.max+')'; $('extraInput').max=CFG.extra.max; var xv=cur.answers.__x; if(document.activeElement!==$('extraInput')) $('extraInput').value=(xv==null?'':xv);} var f=cur.form, kn=keyFilled(f), hasKey=kn===N, k=st.keys[f]||{};
   if(hasKey){$('scoreLabel').textContent='الدرجة'; $('score').innerHTML=''; $('score').append(fmt(scoreOf(cur.answers,f)),el('small','',' / '+fmt(maxScore(f))));}
   else{$('scoreLabel').textContent='الدرجة غير محسوبة: المفتاح'+(MULTI?' للنموذج ('+FORMS[f]+')':'')+' ناقص ('+kn+' من '+N+')'; $('score').textContent='—';}
   var pills=$('resPills'); pills.textContent=''; if(MULTI) pills.appendChild(el('span','pill','نموذج '+FORMS[f])); if(MULTI&&cur.formMismatch) pills.appendChild(el('span','pill bad','دائرة النموذج لا تطابق رمز الورقة')); if(cur.demo) pills.appendChild(el('span','pill warn','صورة مثال'));
@@ -1931,12 +1931,12 @@ function drawSheet(k){var S=OMR.S,c=$('sheetCanvas'),src=cur._fc||(cur._fc=flatC
     if(a===o.o) col=cur.flags[q]&&!k?'#d08a00':(k?(k[q]===o.o?'#1d8a4e':'#c23b32'):'#0d7377'); else if(k&&k[q]===o.o&&a!==k[q]){col='#1d8a4e'; dash=true;}
     if(!col) return; x.strokeStyle=col; x.setLineDash(dash?[8,6]:[]); x.beginPath(); x.arc(o.c[0]*S,o.c[1]*S,OMR.L.R*S+5,0,6.3); x.stroke();});}
 $('idInput').addEventListener('input',function(){this.value=this.value.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d);}).replace(/\D/g,'').slice(0,9); if(cur){cur.id=this.value; cur.auto=false;} showName();});
-$('secSel').addEventListener('change',function(){if(cur) cur.section=this.value||null;});
+$('secSel').addEventListener('change',function(){if(cur) cur.section=this.value||null;}); $('extraInput').addEventListener('input',function(){if(!cur||!CFG.extra) return; var v=this.value.trim(); cur.answers.__x=(v===''?null:Math.max(0,Math.min(CFG.extra.max,Number(v)))); renderResult();});
 $('discardBtn').addEventListener('click',function(){cur=null; $('result').hidden=true; window.scrollTo({top:0,behavior:'smooth'});});
 $('saveBtn').addEventListener('click',function(){ if(!cur||cur.demo) return; var id=$('idInput').value;
   if(id.length!==9) return msg($('saveMsg'),'bad','أدخل الرقم الجامعي كاملًا (9 أرقام) كما في الصورة أعلاه.');
   if(HASSEC&&!cur.section) return msg($('saveMsg'),'bad','اختر الشعبة، فلم تُظلَّل في الورقة أو ظُلِّل أكثر من واحدة.');
-  if(keyFilled(cur.form)!==N) return msg($('saveMsg'),'bad','أكمل المفتاح من تبويب «المفتاح» قبل الحفظ.');
+  if(keyFilled(cur.form)!==N) return msg($('saveMsg'),'bad','أكمل المفتاح من تبويب «المفتاح» قبل الحفظ.');   if(CFG.extra&&(cur.answers.__x==null||!isFinite(cur.answers.__x))) return msg($('saveMsg'),'bad','اكتب '+CFG.extra.label+' من '+CFG.extra.max+' قبل الحفظ (اكتب 0 إن لم يُجب).');
   var dup=st.results.findIndex(function(r){return r.id===id;});
   if(dup>=0&&!cur.confirmDup){cur.confirmDup=true; $('saveBtn').textContent='استبدال الورقة السابقة'; return msg($('saveMsg'),'warn','هذا الرقم الجامعي محفوظ من قبل بدرجة '+fmt(st.results[dup].score)+'. اضغط «استبدال الورقة السابقة» للتأكيد، أو صحح الرقم.');}
   var rec={id:id,name:nameOf(id),section:cur.section||'',form:cur.form,answers:cur.answers,score:scoreOf(cur.answers,cur.form),max:maxScore(cur.form),at:Date.now()};
