@@ -72,6 +72,14 @@ canvas{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line
 .opt.sel{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .opt.sel.right{background:var(--good);border-color:var(--good);color:#fff} .opt.sel.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
 .opt.key{border-color:var(--good);color:var(--good)}
+.nameBtn{font:inherit;color:var(--accent);background:none;border:0;padding:10px 0;min-height:44px;text-align:start;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.nameBtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#viewDlg{width:min(680px,100vw - 20px);max-height:92dvh;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink)}
+#viewDlg::backdrop{background:rgba(0,0,0,.55)}
+#viewDlg .vh{position:sticky;top:0;z-index:1;background:var(--surface);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#viewDlg .vb{padding:14px 16px 20px}#viewDlg h3{margin:0;font-size:1.1rem}#viewDlg h4{margin:18px 0 8px;font-size:1rem}
+#viewDlg .opt{cursor:default;width:28px;height:28px;flex:none;font-size:.85rem}#viewDlg .q{gap:5px}#findInput{font:inherit;font-size:16px;display:block;width:100%;min-height:46px;margin-top:6px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}#viewDlg .vs{font-family:var(--display);font-size:1.7rem;font-weight:700}
+#viewDlg .q.bad{background:var(--bad-soft)}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tile{background:var(--bg);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}
 .tile b{font-family:var(--display);font-size:1.3rem;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
@@ -237,7 +245,9 @@ details summary{cursor:pointer;font-weight:600;color:var(--accent)}
     </div>
     <div class="tiles" id="tiles"></div>
     <div id="emptyMsg" class="note">لا توجد أوراق محفوظة بعد. صحّح ورقة من تبويب «تصحيح» ثم احفظها.</div>
+    <label class="f" id="findWrap" for="findInput" hidden>ابحث بالاسم أو الرقم الجامعي، ثم اضغط الاسم لعرض إجاباتها<input id="findInput" type="search" autocomplete="off"></label>
     <div class="tablebox"><table id="tbl"></table></div>
+    <dialog id="viewDlg" aria-labelledby="viewName"><div class="vh"><h3 id="viewName"></h3><button class="btn small" id="viewClose" type="button">إغلاق</button></div><div class="vb" id="viewBody"></div></dialog>
     <div id="missMsg" class="msg warn" hidden></div>
     <div class="row">
       <button class="btn" id="copyBtn" type="button" style="flex:1">نسخ الكشف للصقه في Excel</button>
@@ -2003,9 +2013,9 @@ function rows(){return st.results.filter(function(r){return (!filter||r.section=
 function renderResults(){ var fs=$('filterSel'); fs.textContent=''; if(!CFG.only){var o=el('option','','كل الشعب'); o.value=''; fs.appendChild(o);} VIS.forEach(function(s){var p=el('option','',s); p.value=s; fs.appendChild(p);}); fs.value=filter;
   var rs=rows(), t=$('tiles'); t.textContent=''; var sc=rs.map(function(r){return scoreOf(r.answers,r.form);});
   [['الأوراق',rs.length],['المتوسط',sc.length?fmt(sc.reduce(function(a,b){return a+b;},0)/sc.length):'—'],['الأعلى',sc.length?fmt(Math.max.apply(null,sc)):'—'],['الأدنى',sc.length?fmt(Math.min.apply(null,sc)):'—']].forEach(function(x){var d=el('div','tile'); d.appendChild(el('b','',x[1])); d.appendChild(el('span','',x[0])); t.appendChild(d);});
-  $('emptyMsg').hidden=rs.length>0; var tb=$('tbl'); tb.textContent='';
+  $('emptyMsg').hidden=rs.length>0; $('findWrap').hidden=!rs.length; setTimeout(applyFind,0); var tb=$('tbl'); tb.textContent='';
   if(rs.length){var h=el('tr'); ['الاسم','الرقم الجامعي'].concat(HASSEC?['الشعبة']:[],MULTI?['النموذج']:[],['الدرجة'],CWMAX?['أعمال الفصل','المجموع']:[],['']).forEach(function(x){h.appendChild(el('th','',x));}); tb.appendChild(h);
-    rs.forEach(function(r,i){var tr=el('tr'); tr.appendChild(el('td','',nameOf(r.id)||r.name||'—')); tr.appendChild(el('td','num',r.id)); if(HASSEC) tr.appendChild(el('td','',r.section)); if(MULTI) tr.appendChild(el('td','',FORMS[r.form])); tr.appendChild(el('td','num',fmt(sc[i])+' / '+fmt(maxScore(r.form))+(r.sent?' ✓':r.sentErr?' ⚠':''))); if(CWMAX){var cv=cwOf(r.id), tt=totalOf(r); tr.appendChild(el('td','num',cv===null?'—':fmt(cv))); tr.appendChild(el('td','num',tt===null?'—':fmt(tt)+' ('+letter(tt,100)+')'));}
+    rs.forEach(function(r,i){var tr=el('tr'), nt=el('td'), nb=el('button','nameBtn',nameOf(r.id)||r.name||r.id); nb.type='button'; nb.addEventListener('click',function(){viewRec(r);}); nt.appendChild(nb); tr.appendChild(nt); tr.dataset.find=findNorm((nameOf(r.id)||r.name||'')+' '+r.id); tr.appendChild(el('td','num',r.id)); if(HASSEC) tr.appendChild(el('td','',r.section)); if(MULTI) tr.appendChild(el('td','',FORMS[r.form])); tr.appendChild(el('td','num',fmt(sc[i])+' / '+fmt(maxScore(r.form))+(r.sent?' ✓':r.sentErr?' ⚠':''))); if(CWMAX){var cv=cwOf(r.id), tt=totalOf(r); tr.appendChild(el('td','num',cv===null?'—':fmt(cv))); tr.appendChild(el('td','num',tt===null?'—':fmt(tt)+' ('+letter(tt,100)+')'));}
       var td=el('td'),b=el('button','btn small danger','حذف'); b.type='button'; b.addEventListener('click',function(){if(b.dataset.sure){st.results.splice(st.results.indexOf(r),1); save(); renderResults();} else{b.dataset.sure='1'; b.textContent='تأكيد الحذف';}}); td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);});}
   var done={}; st.results.forEach(function(r){done[r.id]=1;}); var miss=Object.keys(roster()).filter(function(k){return !done[k];}); $('missMsg').hidden=!miss.length||!st.results.length; $('missMsg').textContent='لم تُحفظ أوراقهم بعد ('+miss.length+'): '+miss.map(function(k){return nameOf(k);}).join('، ');
   renderSync(); renderCW(rs);
@@ -2014,6 +2024,20 @@ function renderResults(){ var fs=$('filterSel'); fs.textContent=''; if(!CFG.only
   FORMS.forEach(function(name,f){var fr=rs.filter(function(r){return r.form===f;}); if(!fr.length) return; var k=st.keys[f]||{};
     var h=el('div','note',(MULTI?'نموذج '+name+' ':'')+'('+fr.length+' ورقة)'); h.style.gridColumn='1 / -1'; h.style.direction='rtl'; it.appendChild(h);
     for(var q=1;q<=N;q++){var ok=0; fr.forEach(function(r){if(k[q]&&r.answers[q]===k[q]) ok++;}); var p=Math.round(ok*100/fr.length), d=el('div','item '+(p<40?'lo':p<70?'mid':'hi')); d.appendChild(el('b','',q)); d.append(p+'%'); it.appendChild(d);}});}
+function findNorm(s){return String(s).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);}).replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();}
+function applyFind(){var q=findNorm($('findInput').value).trim().split(/\s+/); $('tbl').querySelectorAll('tr').forEach(function(tr){if(tr.dataset.find!=null) tr.hidden=!q.every(function(w){return tr.dataset.find.indexOf(w)>=0;});});}
+$('findInput').addEventListener('input',applyFind);
+/* read-only view of a saved paper: never writes to st */
+function viewRec(r){var f=r.form, k=st.keys[f]||{}, ans=r.answers||{}, full=keyFilled(f)===N, body=$('viewBody'); body.textContent=''; $('viewName').textContent=(nameOf(r.id)||r.name||'')+' · '+r.id;
+  var wrong=[], blank=[]; for(var q=1;q<=N;q++){if(!ans[q]) blank.push(q); else if(k[q]&&ans[q]!==k[q]) wrong.push(q);}
+  var vs=el('div','vs',full?fmt(scoreOf(ans,f))+' / '+fmt(maxScore(f)):'المفتاح غير محمّل'); if(full){vs.dir='ltr'; vs.style.textAlign='right';} body.appendChild(vs);
+  body.appendChild(el('div','note',(MULTI?'نموذج '+FORMS[f]+' · ':'')+(r.section?'الشعبة '+r.section+' · ':'')+(full?'الخطأ: '+(wrong.length?wrong.join('، '):'لا يوجد')+' · ':'')+'بلا إجابة: '+(blank.length?blank.join('، '):'لا يوجد')));
+  body.appendChild(el('div','note','الأخضر: إجابة صحيحة. الأحمر: إجابة خاطئة. والدائرة بإطار أخضر: الإجابة الصحيحة. هذا العرض للمراجعة ولا يغيّر الدرجة.'));
+  var g=null, box=null; for(q=1;q<=N;q++){var info=LAYS[f].questions[q]; if(info.group!==g){g=info.group; body.appendChild(el('h4','',(g===0?'السؤال الأول':'السؤال الثاني')+(info.kind==='TF'?': صح أو خطأ':': اختيار من متعدد'))); box=el('div','qs'); body.appendChild(box);}
+    var row=qRow(q,ans[q],function(){},{key:full?k[q]:null},LAYS[f]); if(full&&ans[q]!==k[q]) row.classList.add('bad'); row.querySelectorAll('button').forEach(function(b){b.tabIndex=-1; b.setAttribute('aria-disabled','true');}); box.appendChild(row);}
+  var d=$('viewDlg'); if(d.showModal) d.showModal(); else d.setAttribute('open',''); d.scrollTop=0;}
+$('viewClose').addEventListener('click',function(){var d=$('viewDlg'); if(d.close) d.close(); else d.removeAttribute('open');});
+$('viewDlg').addEventListener('click',function(e){if(e.target===this&&this.close) this.close();});
 $('filterSel').addEventListener('change',function(){filter=this.value; renderResults();});
 function table(sep){var head=['الاسم','الرقم الجامعي','الشعبة','النموذج','الدرجة','من']; for(var q=1;q<=N;q++) head.push('س'+q);
   var out=[head.join(sep)]; rows().forEach(function(r){var a=[nameOf(r.id)||r.name||'',r.id,r.section,FORMS[r.form],fmt(scoreOf(r.answers,r.form)),fmt(maxScore(r.form))]; for(var q=1;q<=N;q++) a.push(r.answers[q]?(r.answers[q]==='T'?'صح':r.answers[q]==='F'?'خطأ':r.answers[q]):''); out.push(a.join(sep));}); return out.join('\n');}
