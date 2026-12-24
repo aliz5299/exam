@@ -1808,7 +1808,7 @@ var EXAMS={
  '342':{title:'342 أثر',name:'مهارات تطبيقية مساعدة',uni:'جامعة الملك سعود',sections:[],mcqOpts:'ABCD',bp:17,colgap:30,forms:[{name:'موحد',groups:[G(10,'ABC'),G(10,'TF')]}],store:'omr-ksu342f-v1',col:'الاختبار النهائي',extra:{label:'درجة الأسئلة المقالية (السؤال الثالث)',max:20}},
  '455':{title:'455 أثر',name:'تطبيقات حديثة في علم الآثار',uni:'جامعة الملك سعود',sections:[],mcqOpts:'ABCD',bp:15,colgap:10,forms:[{name:'موحد',groups:[G(20,'ABC'),G(20,'TF')]}],store:'omr-ksu455f-v1',col:'الاختبار النهائي'},
  '223':{title:'223 أثر',name:'الآثار والمجتمع',uni:'جامعة الملك سعود',male:true,sections:[],mcqOpts:'ABCD',bp:17,colgap:30,forms:[{name:'موحد',groups:[G(10,'TF'),G(10,'ABC')]}],store:'omr-ksu223f-v1',col:'الاختبار النهائي',extra:{label:'درجة الأسئلة المقالية (السؤال الثالث)',max:20}},
- '141':{title:'141 أثر',name:'تاريخ وحضارة الجزيرة العربية القديم',uni:'جامعة الملك سعود',male:true,sections:[],mcqOpts:'ABCD',bp:15,colgap:9,rows:8,rp:24,forms:[{name:'موحد',groups:[G(15,'TF'),G(15,'ABC')]}],store:'omr-ksu141f-v1',col:'الاختبار النهائي'}};
+ '141':{title:'141 أثر',name:'تاريخ وحضارة الجزيرة العربية القديم',uni:'جامعة الملك سعود',male:true,sections:[],mcqOpts:'ABCD',bp:15,colgap:9,rows:8,rp:24,forms:[{name:'موحد',groups:[G(15,'TF'),G(15,'ABC')]}],store:'omr-ksu141f-v1',col:'الاختبار النهائي',extra:{label:'درجة الأسئلة المقالية (السؤال الثالث)',max:10}}};
 var EID=null; try{EID=new URLSearchParams(location.search).get('exam')||localStorage.getItem('omr-exam');}catch(e){}
 if(!EXAMS[EID]) EID=Object.keys(EXAMS)[0]; try{localStorage.setItem('omr-exam',EID);}catch(e){}
 var CFG=EXAMS[EID], MULTI=CFG.forms.length>1, HASSEC=CFG.sections.length>0, STU=CFG.male?'الطالب':'الطالبة';
